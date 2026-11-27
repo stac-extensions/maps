@@ -11,7 +11,7 @@ This document explains the Maps Extension to the [SpatioTemporal Asset Catalog](
 
 A map combines several layers into a single view with a projection and a default extent.
 The layers can come from assets, web map links or renders,
-and a stylesheet or a render can be applied to the data of an asset or a service.
+and a stylesheet can be applied to the data of an asset or a service.
 Multiple maps can be provided, e.g. to offer different visualizations of the same data.
 
 This extension doesn't depend on other extensions.
@@ -41,13 +41,16 @@ The fields in the table below can be used in these parts of STAC documents:
 
 In Catalogs and Collections, `maps` is a top-level field. In Items, it's part of the `properties`.
 
+A STAC entity can provide several maps as alternative views, e.g. one map per data layer.
+Clients can let users switch between the maps, e.g. with a map picker.
+
 ### Map Object
 
 | Field Name    | Type                                | Description |
 | ------------- | ----------------------------------- | ----------- |
 | title         | string                              | A title for the map, e.g. for a map picker. |
 | description   | string                              | A description of the map. [CommonMark 0.29](https://commonmark.org/) syntax MAY be used for rich text representation. |
-| roles         | \[string]                           | `default` marks the map that clients show by default. |
+| roles         | \[string]                           | `default` marks the map that clients show by default. At most one map SHOULD have this role. If none or multiple have it, clients choose one. |
 | proj:code     | string\|null                        | The projection of the map, as defined in the [Projection Extension](https://github.com/stac-extensions/projection). |
 | proj:wkt2     | string\|null                        | The projection of the map, as defined in the [Projection Extension](https://github.com/stac-extensions/projection). |
 | proj:projjson | object\|null                        | The projection of the map, as defined in the [Projection Extension](https://github.com/stac-extensions/projection). |
@@ -60,8 +63,13 @@ If multiple projection fields are provided, they MUST describe the same projecti
 
 If no `bbox` is provided, clients use the spatial extent of the STAC entity.
 
-**dimensions**: The keys are the names of the dimensions, as used in the [Datacube Extension](https://github.com/stac-extensions/datacube)
-(`cube:dimensions`) or by the services (e.g. `TIME` in WMS). The values apply wherever a layer's source doesn't set its own value.
+**dimensions**: The keys are the names of the dimensions as defined in `cube:dimensions` of the
+[Datacube Extension](https://github.com/stac-extensions/datacube), e.g. `time`.
+Clients match them case-insensitively to the dimensions of a layer's source.
+For WMS, `time` and `elevation` map to the parameters `TIME` and `ELEVATION`, all other dimensions to `DIM_<name>`.
+For WMTS, they map to the dimension identifiers of the layer.
+The values apply wherever a layer's source doesn't set its own value, e.g. through `dimensions` in a web map link.
+For services whose dimension names differ, set the values in the link instead.
 
 ### Layer Object
 
@@ -72,7 +80,7 @@ A layer has exactly one **source** and optionally a **style**.
 | asset          | string                                                        | Source: The key of an asset. |
 | link           | string\|Link Object\|Link Template Object                     | Source: The [`id`](#link-identifiers) of a link or link template in the document, or an embedded link for layers from outside of the document (e.g. a basemap). |
 | render         | string                                                        | Source: The key of a render. The render provides its own data and portrayal. |
-| style          | [Style Reference Object](#style-reference-object)             | The portrayal that is applied to the data of an `asset` or `link` source. |
+| style          | [Style Reference Object](#style-reference-object)             | The stylesheet that is applied to the data of an `asset` or `link` source. |
 | title          | string                                                        | A title for the layer, e.g. for a layer switcher. Overrides the title of the source. |
 | opacity        | number                                                        | The opacity of the layer, between 0 (transparent) and 1 (opaque). Defaults to `1`. |
 | visible        | boolean                                                       | Whether the layer is visible when the map loads. Defaults to `true`. |
@@ -80,8 +88,8 @@ A layer has exactly one **source** and optionally a **style**.
 | max_resolution | number                                                        | The coarsest resolution at which the layer is shown, see [resolution ranges](#resolution-ranges). |
 
 Each layer MUST provide exactly one of `asset`, `link` and `render`.
-The keys and `id`s are looked up in the document first and then in the parent Collection.
-For example, an Item can use a render that its Collection defines for the corresponding `item_assets`.
+The keys and `id`s refer to assets, links and renders in the same document as the map.
+For example, a map in an Item can only use the assets, links and renders of that Item, not those of its Collection.
 
 **link**: Web map links from the document are referenced by their `id`, which avoids duplicating them.
 Embedding a link is meant for layers that are not part of the document, e.g. a basemap from a third party.
@@ -94,24 +102,22 @@ e.g. from the [Web Map Links Extension](https://github.com/stac-extensions/web-m
 - For a `link` source, it can only be provided for services that deliver data instead of images,
   e.g. vector tiles through XYZ, TileJSON or PMTiles.
 
-**min_resolution** and **max_resolution**: If the source of the layer is a link that indicates a resolution range itself,
-clients only show the layer where both ranges allow it.
+**min_resolution** and **max_resolution**: They define where the layer is visible, independent of the zoom levels
+for which a service provides content. Clients can still show a service beyond its highest zoom level by scaling up the tiles.
 
 ### Style Reference Object
 
 | Field Name | Type                | Description |
 | ---------- | ------------------- | ----------- |
-| link       | string\|Link Object | The `id` of a stylesheet link in the document, or an embedded stylesheet link. |
-| render     | string              | The key of a render that is applied to the data of the layer's source. |
-
-Each Style Reference Object MUST provide exactly one of `link` and `render`.
+| link       | string\|Link Object | **REQUIRED**. The `id` of a stylesheet link in the document, or an embedded stylesheet link. |
 
 **link**: Stylesheet links use the relation type `stylesheet`, which is
 [registered by IANA](https://www.iana.org/assignments/link-relations/link-relations.xhtml).
 The `type` is REQUIRED and identifies the encoding of the stylesheet, preferably with the media types of
 [OGC API - Styles](https://docs.ogc.org/DRAFTS/20-009.html), e.g. `application/vnd.mapbox.style+json` or `application/vnd.ogc.sld+xml`.
 
-**render**: Only renders that don't reference any data themselves can be applied to another source.
+A render can't be used as a style. It always references its own data and is used as a layer source instead,
+see `render` in the [Layer Object](#layer-object).
 
 ### Possible combinations
 
@@ -121,11 +127,9 @@ The following table shows the possible combinations of sources and styles:
 | ----------------------------------------------------------------- | ----- |
 | `{"asset": "visual"}`                                             | The asset with the default portrayal of the client, e.g. an RGB image or a default vector style. |
 | `{"asset": "fields", "style": {"link": "fields-outline"}}`        | The asset, styled by a stylesheet. |
-| `{"asset": "fields", "style": {"render": "fields"}}`              | The asset, styled by a render. |
 | `{"render": "ndvi"}`                                              | A render with its own data, rendered by the client or delivered by a web map link that references the render. |
 | `{"link": "topo-wms"}`                                            | A service as it's delivered. |
 | `{"link": "fields-pmtiles", "style": {"link": "fields-outline"}}` | The data of a service, styled by a stylesheet. |
-| `{"link": "fields-pmtiles", "style": {"render": "fields"}}`       | The data of a service, styled by a render. |
 | `{"link": {"rel": "xyz", "href": "…"}}`                           | A layer from outside of the document. |
 
 ### Resolving layers
@@ -145,10 +149,13 @@ Clients that don't support this extension usually fall back to showing the asset
 
 `min_resolution` and `max_resolution` define the range of resolutions in which a layer is shown.
 Clients SHOULD hide the layer outside of this range.
-If both are provided, `min_resolution` must be lower than or equal to `max_resolution`.
+`min_resolution` is inclusive and `max_resolution` is exclusive, i.e. the layer is shown if
+`min_resolution <= resolution < max_resolution`, e.g. as in OpenLayers.
+If both are provided, `min_resolution` must be lower than `max_resolution`.
 
 The resolution is the **distance on the ground in meters per display (CSS) pixel**, measured at the center of the
-spatial extent of the STAC entity (`bbox` in Items, the first bounding box of the spatial extent in Collections).
+map's `bbox` if provided, otherwise of the spatial extent of the STAC entity
+(`bbox` in Items, the first bounding box of the spatial extent in Collections).
 This makes the value independent of the projection of the map.
 Clients convert the value into the units of the map projection, e.g. with `getPointResolution` in OpenLayers.
 
