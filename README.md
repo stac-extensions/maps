@@ -109,12 +109,21 @@ for which a service provides content. Clients can still show a service beyond it
 
 | Field Name | Type                | Description |
 | ---------- | ------------------- | ----------- |
-| link       | string\|Link Object | **REQUIRED**. The `id` of a stylesheet link in the document, or an embedded stylesheet link. |
+| link       | string\|Link Object | The `id` of a stylesheet link in the document, or an embedded stylesheet link. |
+| asset      | string              | The key of a stylesheet asset in the document. |
+
+Each Style Reference Object MUST provide exactly one of `link` and `asset`.
 
 **link**: Stylesheet links use the relation type `stylesheet`, which is
 [registered by IANA](https://www.iana.org/assignments/link-relations/link-relations.xhtml).
-The `type` is REQUIRED and identifies the encoding of the stylesheet, preferably with the media types of
+
+**asset**: Stylesheet assets SHOULD have the role `style`.
+
+For both, the `type` is REQUIRED and identifies the encoding of the stylesheet, preferably with the media types of
 [OGC API - Styles](https://docs.ogc.org/DRAFTS/20-009.html), e.g. `application/vnd.mapbox.style+json` or `application/vnd.ogc.sld+xml`.
+
+The layer's source replaces the sources in the stylesheet. Only style layers whose `source-layer` exists in the data are applied.
+A complete map defined in a stylesheet (e.g. with several sources or a basemap) can be linked directly, but not used as a layer style.
 
 A render can't be used as a style. It always references its own data and is used as a layer source instead,
 see `render` in the [Layer Object](#layer-object).

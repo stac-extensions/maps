@@ -231,6 +231,18 @@
     },
     "style": {
       "type": "object",
+      "oneOf": [
+        {
+          "required": [
+            "link"
+          ]
+        },
+        {
+          "required": [
+            "asset"
+          ]
+        }
+      ],
       "properties": {
         "link": {
           "oneOf": [
@@ -260,11 +272,12 @@
               ]
             }
           ]
+        },
+        "asset": {
+          "type": "string",
+          "minLength": 1
         }
-      },
-      "required": [
-        "link"
-      ]
+      }
     },
     "embedded_link": {
       "type": "object",
