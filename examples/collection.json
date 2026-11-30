@@ -50,6 +50,14 @@
         },
         {
           "link": "mosaic-wmts",
+          "title": "First mosaic",
+          "dimensions": {
+            "time": "2015"
+          },
+          "visible": false
+        },
+        {
+          "link": "mosaic-wmts",
           "opacity": 0.9
         }
       ]

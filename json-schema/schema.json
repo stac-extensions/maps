@@ -219,6 +219,9 @@
         "visible": {
           "type": "boolean"
         },
+        "dimensions": {
+          "type": "object"
+        },
         "min_resolution": {
           "type": "number",
           "exclusiveMinimum": 0
