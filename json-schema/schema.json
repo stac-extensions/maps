@@ -318,6 +318,21 @@
           "type": "string",
           "minLength": 1
         }
+      },
+      "if": {
+        "required": [
+          "rel"
+        ],
+        "properties": {
+          "rel": {
+            "const": "stylesheet"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "type"
+        ]
       }
     }
   }
