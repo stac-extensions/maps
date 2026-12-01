@@ -122,12 +122,27 @@ Each Style Reference Object MUST provide exactly one of `link` and `asset`.
 For both, the `type` is REQUIRED and identifies the encoding of the stylesheet, preferably with the media types of
 [OGC API - Styles](https://docs.ogc.org/DRAFTS/20-009.html), e.g. `application/vnd.mapbox.style+json` or `application/vnd.ogc.sld+xml`.
 
+It is RECOMMENDED to provide stylesheets as [MapLibre styles](https://maplibre.org/maplibre-style-spec/),
+so that clients know which encoding to support first.
+OGC API - Styles defines `application/vnd.mapbox.style+json` for the
+[Mapbox Style Specification](https://docs.mapbox.com/mapbox-gl-js/style-spec/), version 8.
+As long as no media type for MapLibre styles is defined, MapLibre styles use this media type as well,
+and clients SHOULD read stylesheets with this media type as MapLibre styles.
+The two specifications have a common basis, but each has features that the other one doesn't have
+(e.g. `imports` and `slot` layers in Mapbox styles).
+
+A stylesheet only defines how the data of a layer is drawn.
+The title, the visibility, the opacity and the resolution range of a layer are defined by the [Layer Object](#layer-object),
+and the projection and the extent by the [Map Object](#map-object).
 The layer's source replaces the sources in the stylesheet.
 A complete map defined in a stylesheet (e.g. with several sources or a basemap) can be linked directly, but not used as a layer style.
 
 Which parts of a stylesheet are applied depends on its encoding and on the source.
 For Mapbox and MapLibre styles (`application/vnd.mapbox.style+json`):
 
+- Only `layers`, `sprite`, `glyphs` and `font-faces` are applied.
+  All other top-level properties are ignored, e.g. `center`, `zoom`, `projection`, `terrain`, `sky` and `light`.
+  The properties of the style layers (e.g. `minzoom`, `maxzoom` and `visibility`) apply in addition to the Layer Object.
 - If the source has named layers (vector tiles, e.g. through XYZ, TileJSON or PMTiles),
   only the style layers whose `source-layer` exists in the data are applied.
 - If the source has no named layers (a single set of features, e.g. GeoJSON, GeoParquet or FlatGeobuf),
