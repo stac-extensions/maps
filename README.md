@@ -122,8 +122,19 @@ Each Style Reference Object MUST provide exactly one of `link` and `asset`.
 For both, the `type` is REQUIRED and identifies the encoding of the stylesheet, preferably with the media types of
 [OGC API - Styles](https://docs.ogc.org/DRAFTS/20-009.html), e.g. `application/vnd.mapbox.style+json` or `application/vnd.ogc.sld+xml`.
 
-The layer's source replaces the sources in the stylesheet. Only style layers whose `source-layer` exists in the data are applied.
+The layer's source replaces the sources in the stylesheet.
 A complete map defined in a stylesheet (e.g. with several sources or a basemap) can be linked directly, but not used as a layer style.
+
+Which parts of a stylesheet are applied depends on its encoding and on the source.
+For Mapbox and MapLibre styles (`application/vnd.mapbox.style+json`):
+
+- If the source has named layers (vector tiles, e.g. through XYZ, TileJSON or PMTiles),
+  only the style layers whose `source-layer` exists in the data are applied.
+- If the source has no named layers (a single set of features, e.g. GeoJSON, GeoParquet or FlatGeobuf),
+  `source-layer` is ignored and all style layers that can draw the data are applied.
+
+This allows one stylesheet to be used for the vector tiles and for the original file of the same data.
+For other encodings (e.g. SLD), clients select the rules with the mechanism of the encoding.
 
 A render can't be used as a style. It always references its own data and is used as a layer source instead,
 see `render` in the [Layer Object](#layer-object).
