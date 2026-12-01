@@ -20,7 +20,8 @@ and the renders of the [Render Extension](https://github.com/stac-extensions/ren
 
 - Examples:
   - [Item example](examples/item.json): Shows maps that combine assets, web map links, renders and stylesheets in a STAC Item
-  - [Collection example](examples/collection.json): Shows a map with a basemap and a web map link in a STAC Collection
+  - [Collection example](examples/collection.json): Shows a map with a basemap and a web map link in a STAC Collection,
+    with `dimensions` for the map and for one layer
 - [JSON Schema](json-schema/schema.json)
 - [Changelog](./CHANGELOG.md)
 
@@ -68,8 +69,13 @@ If no `bbox` is provided, clients use the spatial extent of the STAC entity.
 Clients match them case-insensitively to the dimensions of a layer's source.
 For WMS, `time` and `elevation` map to the parameters `TIME` and `ELEVATION`, all other dimensions to `DIM_<name>`.
 For WMTS, they map to the dimension identifiers of the layer.
-The values apply wherever a layer's source doesn't set its own value, e.g. through `dimensions` in a web map link.
 For services whose dimension names differ, set the values in the link instead.
+
+The value of a dimension for a layer is the first one that is available in this order:
+
+1. `dimensions` of the layer
+2. the value that the layer's source sets itself, e.g. through `dimensions` in a web map link
+3. `dimensions` of the map
 
 ### Layer Object
 
@@ -84,6 +90,7 @@ A layer has exactly one **source** and optionally a **style**.
 | title          | string                                                        | A title for the layer, e.g. for a layer switcher. Overrides the title of the source. |
 | opacity        | number                                                        | The opacity of the layer, between 0 (transparent) and 1 (opaque). Defaults to `1`. |
 | visible        | boolean                                                       | Whether the layer is visible when the map loads. Defaults to `true`. |
+| dimensions     | Map\<string, \*>                                              | Values for the non-spatial dimensions of this layer. They override the `dimensions` of the map, see [Map Object](#map-object). |
 | min_resolution | number                                                        | The finest resolution at which the layer is shown, see [resolution ranges](#resolution-ranges). |
 | max_resolution | number                                                        | The coarsest resolution at which the layer is shown, see [resolution ranges](#resolution-ranges). |
 
@@ -101,6 +108,9 @@ e.g. from the [Web Map Links Extension](https://github.com/stac-extensions/web-m
 - It MUST NOT be provided for a `render` source, as a render has its own portrayal.
 - For a `link` source, it can only be provided for services that deliver data instead of images,
   e.g. vector tiles through XYZ, TileJSON or PMTiles.
+
+**dimensions**: Use it if the layers of a map need different values, e.g. two assets with different `time` axes,
+or the same service shown for two dates. This is also the only way to set a value for one `asset` or `render` source.
 
 **min_resolution** and **max_resolution**: They define where the layer is visible, independent of the zoom levels
 for which a service provides content. Clients can still show a service beyond its highest zoom level by scaling up the tiles.
